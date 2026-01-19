@@ -34,7 +34,7 @@ func (s *LoanEligibilityService) CanBorrow(u *userdm.User, b *bookdm.Book) bool 
 
 func (s *LoanEligibilityService) IneligibilityReason(u *userdm.User, b *bookdm.Book) *string {
   if !u.CanBorrowMore() {
-    reason := fmt.Sprintf("User has reached maximum loan limit (%d books)", u.MaxLoans())
+    reason := fmt.Sprintf("User has reached maximum loan limit (%d books)", userdm.MaxLoans)
     return &reason
   }
 

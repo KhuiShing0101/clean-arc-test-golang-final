@@ -13,12 +13,12 @@ func TestDueDateIsCalculatedCorrectly(t *testing.T) {
 
 	// Create Value Objects
 	loanID := loandm.NewLoanID()
-	userID := userdm.NewUserID()
+	userID := userdm.GenerateUserID()
 	bookID := bookdm.NewBookID()
 
 	l := loandm.NewLoan(
 		&loanID,
-		&userID,
+		userID,
 		&bookID,
 		borrowedAt,
 		nil, // not returned yet
@@ -36,10 +36,10 @@ func TestLoanIsOverdueAfterDueDate(t *testing.T) {
 
 	// Create Value Objects
 	loanID := loandm.NewLoanID()
-	userID := userdm.NewUserID()
+	userID := userdm.GenerateUserID()
 	bookID := bookdm.NewBookID()
 
-	l := loandm.NewLoan(&loanID, &userID, &bookID, borrowedAt, nil)
+	l := loandm.NewLoan(&loanID, userID, &bookID, borrowedAt, nil)
 
 	if !l.IsOverdue(&currentDate) {
 		t.Error("Expected loan to be overdue")
@@ -49,10 +49,10 @@ func TestLoanIsOverdueAfterDueDate(t *testing.T) {
 func TestCanMarkLoanAsReturned(t *testing.T) {
 	// Create Value Objects
 	loanID := loandm.NewLoanID()
-	userID := userdm.NewUserID()
+	userID := userdm.GenerateUserID()
 	bookID := bookdm.NewBookID()
 
-	l := loandm.NewLoan(&loanID, &userID, &bookID, time.Now(), nil)
+	l := loandm.NewLoan(&loanID, userID, &bookID, time.Now(), nil)
 
 	if l.IsReturned() {
 		t.Error("Loan should not be returned initially")
