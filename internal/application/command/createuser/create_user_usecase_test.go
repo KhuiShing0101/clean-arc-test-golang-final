@@ -2,7 +2,7 @@ package usecase_test
 
 import (
 	"testing"
-	"github.com/KhuiShing0101/clean-arc-test-golang-final/internal/application/usecase"
+	"github.com/KhuiShing0101/clean-arc-test-golang-final/internal/application/command/createuser"
 	"github.com/KhuiShing0101/clean-arc-test-golang-final/internal/domain/userdm"
 )
 
