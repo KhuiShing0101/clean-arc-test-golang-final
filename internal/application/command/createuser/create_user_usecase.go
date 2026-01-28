@@ -59,7 +59,7 @@ func (uc *CreateUserUseCase) Execute(input CreateUserInput) (*CreateUserOutput, 
 		Name:               user.Name(),
 		Email:              user.Email(),
 		Status:             string(user.Status()),
-		CurrentBorrowCount: user.CurrentLoanCount(),
+		CurrentBorrowCount: 0, // New user has no loans (SSOT: count from LoanRepository)
 		OverdueFees:        user.OverdueFees(),
 	}
 

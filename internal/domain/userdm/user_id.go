@@ -43,3 +43,12 @@ func (u *UserID) Equals(other *UserID) bool {
 func (u *UserID) String() string {
 	return u.value
 }
+
+// MustNewUserID creates a UserID or panics if validation fails
+func MustNewUserID(value string) *UserID {
+	id, err := NewUserID(value)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}

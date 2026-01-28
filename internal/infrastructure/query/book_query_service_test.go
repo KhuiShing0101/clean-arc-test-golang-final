@@ -1,3 +1,5 @@
+// +build integration
+
 package query_test
 
 import (

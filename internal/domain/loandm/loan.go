@@ -4,15 +4,19 @@ import (
   "errors"
   "time"
 
-  "github.com/KhuiShing0101/clean-arc-test-golang-final/internal/domain/bookdm"
   "github.com/KhuiShing0101/clean-arc-test-golang-final/internal/domain/userdm"
+  "github.com/KhuiShing0101/clean-arc-test-golang-final/internal/domain/bookdm"
 )
+
+// Type aliases for convenience
+type UserID = userdm.UserID
+type BookID = bookdm.BookID
 
 // Loan Entity - represents a book loan
 type Loan struct {
   id         *LoanID
-  userID     *userdm.UserID
-  bookID     *bookdm.BookID
+  userID     *UserID
+  bookID     *BookID
   borrowedAt time.Time
   dueDate    time.Time
   returnedAt *time.Time
@@ -22,8 +26,8 @@ const LoanPeriodDays = 14
 
 func NewLoan(
   id *LoanID,
-  userID *userdm.UserID,
-  bookID *bookdm.BookID,
+  userID *UserID,
+  bookID *BookID,
   borrowedAt time.Time,
   returnedAt *time.Time,
 ) *Loan {
@@ -61,19 +65,27 @@ func (l *Loan) IsReturned() bool {
   return l.returnedAt != nil
 }
 
-func (l *Loan) MarkAsReturned(returnedAt *time.Time) error {
+func (l *Loan) MarkAsReturned(returnedAt *time.Time) (*Loan, error) {
   if l.IsReturned() {
-    return errors.New("loan has already been returned")
+    return nil, errors.New("loan has already been returned")
   }
 
+  var returnTime *time.Time
   if returnedAt != nil {
-    l.returnedAt = returnedAt
+    returnTime = returnedAt
   } else {
     now := time.Now()
-    l.returnedAt = &now
+    returnTime = &now
   }
 
-  return nil
+  return &Loan{
+    id:         l.id,
+    userID:     l.userID,
+    bookID:     l.bookID,
+    borrowedAt: l.borrowedAt,
+    dueDate:    l.dueDate,
+    returnedAt: returnTime,
+  }, nil
 }
 
 func (l *Loan) DaysUntilDue(currentDate *time.Time) int {
@@ -95,11 +107,11 @@ func (l *Loan) Id() *LoanID {
   return l.id
 }
 
-func (l *Loan) UserID() *userdm.UserID {
+func (l *Loan) UserID() *UserID {
   return l.userID
 }
 
-func (l *Loan) BookID() *bookdm.BookID {
+func (l *Loan) BookID() *BookID {
   return l.bookID
 }
 

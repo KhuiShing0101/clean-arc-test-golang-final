@@ -39,3 +39,11 @@ func (e *Email) Equals(other *Email) bool {
 func (e *Email) String() string {
   return e.value
 }
+// MustNewEmail creates an Email from string, panics on error
+func MustNewEmail(value string) *Email {
+	email, err := NewEmail(value)
+	if err != nil {
+		panic(err)
+	}
+	return email
+}

@@ -12,28 +12,26 @@ const (
 	UserStatusSuspended UserStatus = "suspended"
 )
 
-type User struct {
-	id                 *UserID
-	name               string
-	email              string
-	status             UserStatus
-	currentLoanCount int
-	overdueFees        float64
-	createdAt          time.Time
-}
-
 const MaxLoans = 5
+
+type User struct {
+	id          *UserID
+	name        string
+	email       string
+	status      UserStatus
+	overdueFees float64
+	createdAt   time.Time
+}
 
 // NewUser creates a new active user
 func NewUser(name, email string) *User {
 	return &User{
-		id:                 GenerateUserID(),
-		name:               name,
-		email:              email,
-		status:             UserStatusActive,
-		currentLoanCount: 0,
-		overdueFees:        0,
-		createdAt:          time.Now(),
+		id:          GenerateUserID(),
+		name:        name,
+		email:       email,
+		status:      UserStatusActive,
+		overdueFees: 0,
+		createdAt:   time.Now(),
 	}
 }
 
@@ -42,18 +40,22 @@ func ReconstructUser(
 	id *UserID,
 	name, email string,
 	status UserStatus,
-	currentLoanCount int,
 	overdueFees float64,
 	createdAt time.Time,
 ) *User {
-	return &User{id, name, email, status, currentLoanCount, overdueFees, createdAt}
+	return &User{id, name, email, status, overdueFees, createdAt}
 }
 
-func (u *User) CanBorrow() bool {
+// User entity focuses on RULES, not STATE
+// Loan count is derived from Loan table (Single Source of Truth)
+
+// CanBorrow - validates if user can borrow based on provided count
+// The count is provided by the use case (derived from Loan table)
+func (u *User) CanBorrow(currentLoanCount int) bool {
 	if u.status == UserStatusSuspended {
 		return false
 	}
-	if u.currentLoanCount >= MaxLoans {
+	if currentLoanCount >= MaxLoans {
 		return false
 	}
 	if u.overdueFees > 0 {
@@ -62,52 +64,22 @@ func (u *User) CanBorrow() bool {
 	return true
 }
 
-func (u *User) BorrowBook() (*User, error) {
-	if !u.CanBorrow() {
-		return nil, errors.New("user cannot borrow more books")
-	}
-	return &User{
-		id:                 u.id,
-		name:               u.name,
-		email:              u.email,
-		status:             u.status,
-		currentLoanCount: u.currentLoanCount + 1,
-		overdueFees:        u.overdueFees,
-		createdAt:          u.createdAt,
-	}, nil
-}
-
-func (u *User) ReturnBook() (*User, error) {
-	if u.currentLoanCount == 0 {
-		return nil, errors.New("user has no books to return")
-	}
-	return &User{
-		id:                 u.id,
-		name:               u.name,
-		email:              u.email,
-		status:             u.status,
-		currentLoanCount: u.currentLoanCount - 1,
-		overdueFees:        u.overdueFees,
-		createdAt:          u.createdAt,
-	}, nil
-}
+// State changes are tracked in Loan table (no BorrowBook/ReturnBook methods needed)
 
 func (u *User) AddOverdueFee(amount float64) (*User, error) {
 	if amount <= 0 {
 		return nil, errors.New("overdue fee must be greater than 0")
 	}
 	return &User{
-		id:                 u.id,
-		name:               u.name,
-		email:              u.email,
-		status:             u.status,
-		currentLoanCount: u.currentLoanCount,
-		overdueFees:        u.overdueFees + amount,
-		createdAt:          u.createdAt,
+		id:          u.id,
+		name:        u.name,
+		email:       u.email,
+		status:      u.status,
+		overdueFees: u.overdueFees + amount,
+		createdAt:   u.createdAt,
 	}, nil
 }
 
-// Immutable state change: Pay overdue fee
 func (u *User) PayOverdueFee(amount float64) (*User, error) {
 	if amount < 0 {
 		return nil, errors.New("payment amount cannot be negative")
@@ -116,51 +88,41 @@ func (u *User) PayOverdueFee(amount float64) (*User, error) {
 		return nil, errors.New("payment exceeds current overdue fees")
 	}
 	return &User{
-		id:                 u.id,
-		name:               u.name,
-		email:              u.email,
-		status:             u.status,
-		currentLoanCount: u.currentLoanCount,
-		overdueFees:        u.overdueFees - amount,
-		createdAt:          u.createdAt,
+		id:          u.id,
+		name:        u.name,
+		email:       u.email,
+		status:      u.status,
+		overdueFees: u.overdueFees - amount,
+		createdAt:   u.createdAt,
 	}, nil
 }
 
-// Getter methods for external packages
-func (u *User) Id() *UserID {
-	return u.id
+func (u *User) Suspend() *User {
+	return &User{
+		id:          u.id,
+		name:        u.name,
+		email:       u.email,
+		status:      UserStatusSuspended,
+		overdueFees: u.overdueFees,
+		createdAt:   u.createdAt,
+	}
 }
 
-func (u *User) Name() string {
-	return u.name
+func (u *User) Activate() *User {
+	return &User{
+		id:          u.id,
+		name:        u.name,
+		email:       u.email,
+		status:      UserStatusActive,
+		overdueFees: u.overdueFees,
+		createdAt:   u.createdAt,
+	}
 }
 
-func (u *User) Email() string {
-	return u.email
-}
-
-func (u *User) Status() UserStatus {
-	return u.status
-}
-
-func (u *User) CurrentLoanCount() int {
-	return u.currentLoanCount
-}
-
-func (u *User) OverdueFees() float64 {
-	return u.overdueFees
-}
-
-func (u *User) CreatedAt() time.Time {
-	return u.createdAt
-}
-
-// CanBorrowMore checks if user can borrow more books
-func (u *User) CanBorrowMore() bool {
-	return u.currentLoanCount < MaxLoans
-}
-
-// HasOverdueBooks checks if user has overdue books (overdue fees > 0)
-func (u *User) HasOverdueBooks() bool {
-	return u.overdueFees > 0
-}
+// Getters
+func (u *User) Id() *UserID { return u.id }
+func (u *User) Name() string { return u.name }
+func (u *User) Email() string { return u.email }
+func (u *User) Status() UserStatus { return u.status }
+func (u *User) OverdueFees() float64 { return u.overdueFees }
+func (u *User) CreatedAt() time.Time { return u.createdAt }
